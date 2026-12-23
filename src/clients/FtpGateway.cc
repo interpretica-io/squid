@@ -1173,8 +1173,14 @@ Ftp::Gateway::handleControlReply()
      * printed in error messages.
      */
     for (wordlist *w = ctrl.message; w && w->next; w = w->next) {
+        const auto len = strlen(w->key);
+        // every reply of the session adds to cwd_message until a CWD succeeds
+        if (!cwd_message.canGrowBy(len + 1)) {
+            debugs(9, 2, "cwd_message is full; dropping the rest of this reply");
+            break;
+        }
         cwd_message.append('\n');
-        cwd_message.append(w->key);
+        cwd_message.append(w->key, len);
     }
 
     FTP_SM_FUNCS[state] (this);
